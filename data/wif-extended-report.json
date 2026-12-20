@@ -1,11 +1,12 @@
 {
-  "divisions": 21,
-  "units": 980,
-  "weapons": 2736,
-  "unitsWithoutLocalisedName": 2,
+  "divisions": 22,
+  "units": 1049,
+  "weapons": 2914,
+  "unitsWithoutLocalisedName": 3,
   "unnamedUnits": [
     "Descriptor_Unit_WFX_Azov_M113A3_UKR",
-    "Descriptor_Unit_WFX_Azov_Ural_4320_trans_UKR"
+    "Descriptor_Unit_WFX_Azov_Ural_4320_trans_UKR",
+    "Descriptor_Unit_WFX_HONKER_PL"
   ],
   "problems": []
 }

@@ -225,8 +225,14 @@ def build_weapon(ammo_name, ammo, mounted, has_turret, turret_speed, salvo_index
     salvo_len = shots
     salvo_time = between_shots * max(salvo_len - 1, 0) + between_salvos
     rof = round(60.0 * salvo_len / salvo_time) if salvo_time > 0 else 0
-    traits = list(ammo.get("TraitsToken") or [])
-    name_token = ammo.get("Name")
+    # Newer game versions keep the interface data (name, traits, icon) on the
+    # mounted weapon instead of the ammunition.
+    def ui(key):
+        value = ammo.get(key)
+        return value if value is not None else mounted.get(key)
+
+    traits = list(ui("TraitsToken") or [])
+    name_token = ui("Name")
     weapon_name = names.get(name_token) or (name_token if name_token and not re.fullmatch(r"[A-Z]{10}", name_token) else None) \
         or effect_tag_name(mounted.get("EffectTag")) or ammo_name.replace("Decooked_AmmunitionDescriptor_", "Weapon ")
     nb_salvos = salvos[salvo_index] if salvo_index is not None and salvo_index < len(salvos) else 1
@@ -266,7 +272,7 @@ def build_weapon(ammo_name, ammo, mounted, has_turret, turret_speed, salvo_index
         "instaKillAtMaxRangeArmour": 0,
         "trueRateOfFire": rof,
         "numberOfSalvos": nb_salvos,
-        "imageTexture": (short(ammo.get("InterfaceWeaponTexture")) or "").replace("Texture_Interface_Weapon_", ""),
+        "imageTexture": (short(ui("InterfaceWeaponTexture")) or "").replace("Texture_Interface_Weapon_", ""),
         "mod": "warno",
         "dispersionAtMaxRange": r2(ammo.get("DispersionAtMaxRangeGRU", 0) or 0),
         "dispersionAtMinRange": r2(ammo.get("DispersionAtMinRangeGRU", 0) or 0),
@@ -518,7 +524,7 @@ def build_division(desc, div, did, ctx):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--gamedata", help="GameData folder with text .ndf files")
-    ap.add_argument("--ndfbin", help="compiled mod folder Gen/NDF/GFX with .ndfbin files")
+    ap.add_argument("--ndfbin", help="compiled mod folder Gen/NDF/GFX with .ndfbin (or .txn) files")
     ap.add_argument("--strings", nargs="*", default=[],
                     help="localisation files: HarvestedStrings.csv, UNITS.csv-style CSV or .dic dictionaries")
     ap.add_argument("--out", required=True)
@@ -544,14 +550,20 @@ def main():
         # Compiled mod output: Gen/NDF/GFX/*.ndfbin
         import ndfbin
         B = args.ndfbin
+
+        def compiled_file(name):
+            # Newer mod builds name the same compiled files .txn
+            path = os.path.join(B, name + ".ndfbin")
+            return path if os.path.exists(path) else os.path.join(B, name + ".txn")
+
         log("reading compiled ndfbin files...")
-        families = ndfbin.load_family_lists(os.path.join(B, "BaseWeapon.ndfbin"))
-        divisions = ndfbin.load(os.path.join(B, "Division.ndfbin"), families)
+        families = ndfbin.load_family_lists(compiled_file("BaseWeapon"))
+        divisions = ndfbin.load(compiled_file("Division"), families)
         serializer = next(v for k, v in divisions.items() if k.startswith("__unnamed__"))
         cost_matrices = {}
         compiled = {
-            "units": ndfbin.load(os.path.join(B, "Unit.ndfbin"), families),
-            "weapons": ndfbin.load(os.path.join(B, "Weapon.ndfbin"), families),
+            "units": ndfbin.load(compiled_file("Unit"), families),
+            "weapons": ndfbin.load(compiled_file("Weapon"), families),
         }
         G = None
     else:
@@ -633,7 +645,9 @@ def main():
         # Weapon names: game dictionaries (.dic) give short names without the
         # calibre ("2A64"); the descriptor-based names ("Howz Canon 2A64 152mm")
         # are a better reference, so only mod CSV strings are used for weapons.
-        "weapon_names": load_strings([p for p in args.strings or [] if not p.lower().endswith(".dic")]),
+        # Tokens the CSV does not have (newer mod builds) fall back to the .dic.
+        "weapon_names": {**load_strings(args.strings),
+                         **load_strings([p for p in args.strings or [] if not p.lower().endswith(".dic")])},
         "weapons": weapons_db,
         "unit_divisions": unit_divisions,
         "cost_matrices": cost_matrices,
