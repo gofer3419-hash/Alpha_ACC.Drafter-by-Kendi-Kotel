@@ -143,15 +143,15 @@ python tools/wif-extractor/extract.py --name wif \
   --strings  ŚCIEŻKA/DO/Gen/Localisation/Intermediate/HarvestedStrings.csv \
   --out data
 
-# WiF Extended (folder Mods/WiF_extended/Gen). Nazwy jednostek gry bazowej
-# nie są w plikach moda, więc biorą się z wcześniej zrobionych wif.json i vanilla.json.
-# Wzorzec dywizji: WF_ i WFX_ (Azov), bez 16 DZ (jeszcze nie dodana do draftera).
+# WiF Extended (mod z Workshopu 3825673031, folder Gen; pliki .txn lub .ndfbin).
+# Nazwy jednostek gry bazowej nie są w plikach moda, więc biorą się z wcześniej
+# zrobionych wif.json i vanilla.json. Wzorzec dywizji: wszystkie WF_ i WFX_.
 python tools/wif-extractor/extract.py --name wif-extended \
   --ndfbin   ŚCIEŻKA/DO/Gen/NDF/GFX \
   --strings  ŚCIEŻKA/DO/Gen/Localisation/Intermediate/HarvestedStrings.csv \
-             "ŚCIEŻKA/DO/Gen/Localisation/Localisation/A World in Flames/UNITS-US.dic" \
+             "ŚCIEŻKA/DO/Gen/Localisation/Localisation/WiFX_Port_Test/UNITS-US.dic" \
   --fallback-names data/wif.json data/vanilla.json \
-  --division-regex '^Descriptor_Deck_Division_(WF_(?!POL_16DZ)|WFX_)' \
+  --division-regex '^Descriptor_Deck_Division_(WF_|WFX_)' \
   --out data
 
 # Gra bazowa (rozpakowany WARNO/Mods/ModData/base.zip)
